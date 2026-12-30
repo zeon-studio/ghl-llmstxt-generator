@@ -6,9 +6,10 @@
  * GET /api/llms/domains?locationId=<id>
  *
  * How we source domains (GHL has no public /domains endpoint):
- *  1. location.domain   — the primary hosting domain (locations.readonly)
- *  2. redirect rules    — each rule carries the connected domain name
+ *  1. redirect rules    — each rule carries the connected domain name
  *                         (funnels/redirect.readonly, limit ≤ 20)
+ *  2. business profile  — branded domain and website (locations.readonly),
+ *                         returned with connected: false
  *
  * Both scopes are already in the app's OAuth grant.
  */

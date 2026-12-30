@@ -8,7 +8,9 @@
  */
 
 import axios from "axios";
+import { describeError } from "@/lib/describe-error";
 import { getGhlClient } from "./client";
+import { normalizeDomain } from "./domains";
 
 export interface RedirectResult {
   id?: string;
@@ -22,6 +24,15 @@ export interface GHLRedirect {
   id?: string;
   path: string;
   domain: string;
+}
+
+export interface RedirectOutcome {
+  redirect: RedirectResult | null;
+  redirectError: {
+    domain: string;
+    message: string;
+    domainNotConnected: boolean;
+  } | null;
 }
 
 interface GHLErrorResponse {
@@ -39,7 +50,7 @@ export async function createLlmsRedirect(
   accessToken: string
 ): Promise<RedirectResult> {
   const client = getGhlClient(accessToken);
-  const cleanDomain = domainName.replace(/^https?:\/\//, "").replace(/\/$/, "");
+  const cleanDomain = normalizeDomain(domainName) ?? domainName;
   const payload = {
     locationId,
     domain: cleanDomain,
@@ -65,7 +76,8 @@ export async function createLlmsRedirect(
       const status = error.response?.status;
 
       if ((status === 400 || status === 422) && isDuplicate) {
-        let existing = null;
+        let existing: GHLRedirect | undefined;
+        let similar: GHLRedirect | undefined;
         let currentOffset = 0;
         let hasMore = true;
 
@@ -79,18 +91,23 @@ export async function createLlmsRedirect(
           
           if (redirects.length === 0) break;
 
-          existing = redirects.find((r) => {
-            const rPath = r.path || "";
-            const rDomain = r.domain || "";
-            // GHL sometimes strips leading slashes or has different domain formatting
-            return (rPath === "/llms.txt" || rPath === "llms.txt") && rDomain.includes(cleanDomain);
-          });
+          // GHL sometimes strips leading slashes
+          const llmsRules = redirects.filter(
+            (r) => r.path === "/llms.txt" || r.path === "llms.txt",
+          );
+          existing = llmsRules.find(
+            (r) => normalizeDomain(r.domain) === cleanDomain,
+          );
+          // Used only without an exact match, in case GHL formats the domain differently
+          similar ??= llmsRules.find((r) => r.domain?.includes(cleanDomain));
 
           if (existing) break;
 
           currentOffset += 20;
           if (redirects.length < 20) hasMore = false;
         }
+
+        existing ??= similar;
 
         if (existing) {
           const redirectId = existing._id || existing.id;
@@ -116,5 +133,44 @@ export async function createLlmsRedirect(
       }
     }
     throw error;
+  }
+}
+
+/**
+ * Creates the redirect without throwing. By this point the file is already
+ * uploaded, so a redirect problem must not be reported as a failed upload.
+ */
+export async function tryCreateLlmsRedirect(
+  locationId: string,
+  domainName: string,
+  targetUrl: string,
+  accessToken: string,
+): Promise<RedirectOutcome> {
+  try {
+    const redirect = await createLlmsRedirect(
+      locationId,
+      domainName,
+      targetUrl,
+      accessToken,
+    );
+    return { redirect, redirectError: null };
+  } catch (error: unknown) {
+    console.error("[Redirect] Could not create redirect:", describeError(error));
+
+    const apiMessage = axios.isAxiosError(error)
+      ? (error.response?.data as GHLErrorResponse | undefined)?.message
+      : undefined;
+    const message =
+      (Array.isArray(apiMessage) ? apiMessage.join(", ") : apiMessage) ||
+      (error instanceof Error ? error.message : "Unknown error");
+
+    return {
+      redirect: null,
+      redirectError: {
+        domain: normalizeDomain(domainName) ?? domainName,
+        message,
+        domainNotConnected: message.toLowerCase().includes("domain does not exist"),
+      },
+    };
   }
 }

@@ -14,6 +14,11 @@ export interface GenerateResult {
   funnelCount?: number;
   pageCount?: number;
   redirect?: { path: string; targetUrl: string } | null;
+  redirectError?: {
+    domain: string;
+    message: string;
+    domainNotConnected: boolean;
+  } | null;
   preview?: string;
   content?: string;
   error?: string;

@@ -17,7 +17,7 @@ import { getActiveSession, handleApiError } from "@/lib/api-utils";
 import { discoverFunnelsAndPages } from "@/lib/ghl/funnels";
 import { generateLlmsTxt, getLlmsTxtFilename } from "@/lib/ghl/llms-generator";
 import { uploadLlmsTxt } from "@/lib/ghl/media";
-import { createLlmsRedirect } from "@/lib/ghl/redirects";
+import { tryCreateLlmsRedirect, type RedirectOutcome } from "@/lib/ghl/redirects";
 import { scrapeMetadata } from "@/lib/scraper";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -103,11 +103,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     );
 
     // ── Step 4: Create /llms.txt redirect (requires domain name or baseUrl) ─────
-    let redirectResult = null;
+    let outcome: RedirectOutcome = { redirect: null, redirectError: null };
     const targetDomain = domainId || baseUrl;
 
     if (targetDomain) {
-      redirectResult = await createLlmsRedirect(
+      outcome = await tryCreateLlmsRedirect(
         activeLocationId,
         targetDomain,
         uploadResult.fileUrl,
@@ -122,7 +122,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       fileName: uploadResult.fileName,
       funnelCount: funnels.length,
       pageCount: funnels.reduce((n, f) => n + f.pages.length, 0),
-      redirect: redirectResult,
+      ...outcome,
       content,
       preview: content.slice(0, 500) + (content.length > 500 ? "..." : ""),
     });

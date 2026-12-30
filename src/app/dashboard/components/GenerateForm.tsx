@@ -23,6 +23,7 @@ import { Status } from "../types";
 interface GHLDomain {
   id: string;
   domainName: string;
+  connected: boolean;
 }
 
 interface GenerateFormProps {
@@ -60,15 +61,13 @@ export function GenerateForm({
       const data = await res.json();
       if (data.success && Array.isArray(data.domains)) {
         setDomains(data.domains);
-        if (data.domains.length === 0) {
-          // No connected domains → fall back to manual entry
-          setManualMode(true);
-        } else {
-          setManualMode(false);
-          // Auto-select the first domain if nothing is selected yet
-          if (!siteDomain && data.domains.length > 0) {
-            setSiteDomain(data.domains[0].domainName);
-          }
+        const firstConnected = (data.domains as GHLDomain[]).find(
+          (d) => d.connected,
+        );
+        // Without a domain known to be connected → fall back to manual entry
+        setManualMode(!firstConnected);
+        if (firstConnected && !siteDomain) {
+          setSiteDomain(firstConnected.domainName);
         }
       } else {
         setDomainsError(data.error ?? "Failed to load domains");
@@ -89,7 +88,9 @@ export function GenerateForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [locationId]);
 
-  const showManualInput = manualMode || domains.length === 0;
+  const connectedDomains = domains.filter((d) => d.connected);
+  const suggestedDomain = domains.find((d) => !d.connected)?.domainName;
+  const showManualInput = manualMode || connectedDomains.length === 0;
 
   return (
     <Card className="w-full">
@@ -123,19 +124,21 @@ export function GenerateForm({
               <Input
                 id="siteDomain"
                 type="text"
-                placeholder="example.com"
+                placeholder="www.example.com"
                 value={siteDomain}
                 onChange={(e) => setSiteDomain(e.target.value)}
                 disabled={isGenerating}
               />
-              <div className="flex justify-between items-center">
+              <div className="space-y-1">
                 {domainsError ? (
                   <p className="text-xs text-amber-500">
                     {domainsError} — enter your domain manually.
                   </p>
-                ) : domains.length === 0 ? (
+                ) : connectedDomains.length === 0 ? (
                   <p className="text-xs text-muted-foreground">
-                    No connected domains found — enter your domain manually.
+                    Enter the exact domain your funnel or website uses,
+                    including any <strong>www.</strong> or subdomain. You can
+                    find it in your CRM under Sites → Domains.
                   </p>
                 ) : (
                   <button
@@ -144,6 +147,16 @@ export function GenerateForm({
                     className="text-xs text-primary hover:underline"
                   >
                     Select from connected domains
+                  </button>
+                )}
+                {suggestedDomain && !siteDomain && (
+                  <button
+                    type="button"
+                    onClick={() => setSiteDomain(suggestedDomain)}
+                    disabled={isGenerating}
+                    className="block text-xs cursor-pointer text-primary hover:underline"
+                  >
+                    Use {suggestedDomain} from your business profile
                   </button>
                 )}
               </div>
@@ -159,7 +172,7 @@ export function GenerateForm({
                   <SelectValue placeholder="Select a domain…" />
                 </SelectTrigger>
                 <SelectContent>
-                  {domains.map((d) => (
+                  {connectedDomains.map((d) => (
                     <SelectItem key={d.id} value={d.domainName}>
                       {d.domainName}
                     </SelectItem>

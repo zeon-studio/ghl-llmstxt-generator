@@ -8,7 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { CheckCircle2, ExternalLink, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ExternalLink, XCircle } from "lucide-react";
 import { GenerateResult, Status } from "../types";
 
 interface ResultCardProps {
@@ -74,6 +74,38 @@ export function ResultCard({
               </Button>
             </div>
           </div>
+
+          {/* Redirect Problem */}
+          {result.redirectError && (
+            <div className="rounded-lg bg-background border border-amber-500/40 p-4 space-y-2 text-sm">
+              <p className="flex items-center gap-2 font-medium text-amber-700 dark:text-amber-400">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                Your file is saved, but the redirect was not created
+              </p>
+              {result.redirectError.domainNotConnected ? (
+                <>
+                  <p>
+                    <strong className="break-all">
+                      {result.redirectError.domain}
+                    </strong>{" "}
+                    is not connected to a funnel or website in your CRM.
+                  </p>
+                  <ul className="list-disc pl-5 space-y-1 text-muted-foreground">
+                    <li>
+                      Check the exact domain under Sites → Domains, including
+                      any www. or subdomain, then generate again with it.
+                    </li>
+                    <li>
+                      If this website is hosted somewhere else, open the file
+                      above and add it to that website as /llms.txt.
+                    </li>
+                  </ul>
+                </>
+              ) : (
+                <p className="break-words">{result.redirectError.message}</p>
+              )}
+            </div>
+          )}
 
           {/* Redirect Info */}
           {result.redirect && (
