@@ -10,6 +10,16 @@ export interface SessionData {
   email?: string;
 }
 
+/** HighLevel sends strings, arrays or objects here. The dashboard can only show text. */
+function toText(value: unknown): string | null {
+  if (!value) return null;
+  if (typeof value === "string") return value;
+  if (Array.isArray(value) && value.every((item) => typeof item === "string")) {
+    return value.join(", ");
+  }
+  return JSON.stringify(value, null, 2);
+}
+
 /**
  * Wraps an API handler with standard error handling and formatting.
  */
@@ -21,13 +31,14 @@ export function handleApiError(
 
   let status = 500;
   let message = defaultMessage;
-  let details = null;
+  let details: string | null = null;
 
   if (axios.isAxiosError(error)) {
     const ghlError = error.response?.data;
     status = error.response?.status || 500;
-    message = ghlError?.message || error.message || "External API error";
-    details = ghlError?.errors || ghlError || null;
+    message =
+      toText(ghlError?.message) || error.message || "External API error";
+    details = toText(ghlError?.errors || ghlError);
   } else if (error instanceof Error) {
     message = error.message;
   }
