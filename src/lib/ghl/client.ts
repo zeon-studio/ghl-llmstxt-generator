@@ -8,7 +8,6 @@
 
 import HighLevel from "@gohighlevel/api-client";
 import axios, { AxiosInstance } from "axios";
-import { getAuthorizationClientId, requestOAuthToken } from "./oauth-token";
 import fs from "fs";
 import path from "path";
 import os from "os";
@@ -75,10 +74,22 @@ const GHL_API_BASE = API_BASE;
 async function refreshAccessToken(
   session: TokenSession,
 ): Promise<TokenSession> {
-  const tokenResp = await requestOAuthToken(`${GHL_API_BASE}/oauth/token`, {
-    grant_type: "refresh_token",
-    refresh_token: session.refreshToken,
-  });
+  if (!process.env.GHL_CLIENT_ID || !process.env.GHL_CLIENT_SECRET) {
+    throw new Error("Missing GHL credentials for token refresh");
+  }
+
+  const tokenResp = await axios.post(
+    `${GHL_API_BASE}/oauth/token`,
+    new URLSearchParams({
+      grant_type: "refresh_token",
+      refresh_token: session.refreshToken,
+      client_id: process.env.GHL_CLIENT_ID,
+      client_secret: process.env.GHL_CLIENT_SECRET,
+    }),
+    {
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    },
+  );
 
   const data = tokenResp.data;
 
@@ -230,7 +241,7 @@ export const sessionStorage = {
       } catch (err) {
         console.error(
           `[Session] Failed to refresh token for location ${locationId}:`,
-          err instanceof Error ? err.message : err, // the full error carries the client secret
+          err,
         );
         return undefined; // If refresh fails, return undefined so user must re-auth
       }
@@ -292,7 +303,7 @@ export function buildAuthorizationUrl(state?: string): string {
   const redirectUri =
     process.env.GHL_REDIRECT_URI ??
     `${process.env.NEXT_PUBLIC_APP_URL}/api/auth/callback`;
-  const clientId = getAuthorizationClientId()!;
+  const clientId = process.env.GHL_CLIENT_ID!;
 
   const scopes = [
     "funnels/funnel.readonly",
@@ -326,11 +337,19 @@ export async function exchangeToken(code: string): Promise<TokenResponse> {
     process.env.GHL_REDIRECT_URI ??
     `${process.env.NEXT_PUBLIC_APP_URL}/api/auth/callback`;
 
-  const resp = await requestOAuthToken(`${API_BASE}/oauth/token`, {
-    grant_type: "authorization_code",
-    code,
-    redirect_uri: redirectUri,
-  });
+  const resp = await axios.post(
+    `${API_BASE}/oauth/token`,
+    new URLSearchParams({
+      grant_type: "authorization_code",
+      code,
+      redirect_uri: redirectUri,
+      client_id: process.env.GHL_CLIENT_ID!,
+      client_secret: process.env.GHL_CLIENT_SECRET!,
+    }),
+    {
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    },
+  );
 
   return resp.data;
 }
