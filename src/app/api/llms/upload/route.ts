@@ -15,6 +15,7 @@ import { getActiveSession, handleApiError } from "@/lib/api-utils";
 import { uploadLlmsTxt, cleanupOldLlmsFiles } from "@/lib/ghl/media";
 import { createLlmsRedirect } from "@/lib/ghl/redirects";
 import { getLlmsTxtFilename } from "@/lib/ghl/llms-generator";
+import { describeError } from "@/lib/describe-error";
 
 export const runtime = "nodejs";
 
@@ -57,7 +58,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
     // ── Step 1.5: Cleanup old files (asynchronously) ─────────────────────
     cleanupOldLlmsFiles(activeLocationId, accessToken, uploadResult.fileId).catch(
-      (err) => console.error("[Upload] Cleanup error:", err)
+      (err) => console.error("[Upload] Cleanup error:", describeError(err))
     );
 
     // ── Step 2: Create /llms.txt redirect ─────────────────────────────────

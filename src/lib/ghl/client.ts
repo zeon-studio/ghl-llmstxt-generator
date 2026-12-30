@@ -11,6 +11,7 @@ import axios, { AxiosInstance } from "axios";
 import fs from "fs";
 import path from "path";
 import os from "os";
+import { describeError } from "@/lib/describe-error";
 
 export const API_BASE = "https://services.leadconnectorhq.com";
 
@@ -241,7 +242,7 @@ export const sessionStorage = {
       } catch (err) {
         console.error(
           `[Session] Failed to refresh token for location ${locationId}:`,
-          err,
+          describeError(err),
         );
         return undefined; // If refresh fails, return undefined so user must re-auth
       }

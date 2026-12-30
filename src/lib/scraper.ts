@@ -7,6 +7,7 @@
 
 import axios from "axios";
 import * as cheerio from "cheerio";
+import { describeError } from "@/lib/describe-error";
 
 export interface SiteMetadata {
   title?: string;
@@ -44,7 +45,7 @@ export async function scrapeMetadata(url: string): Promise<SiteMetadata> {
       description: description.trim(),
     };
   } catch (error) {
-    console.error(`[Scraper] Failed to fetch metadata for ${url}:`, error);
+    console.error(`[Scraper] Failed to fetch metadata for ${url}:`, describeError(error));
     return {};
   }
 }

@@ -7,6 +7,7 @@
 
 import FormData from "form-data";
 import { getGhlClient } from "./client";
+import { describeError } from "@/lib/describe-error";
 
 export interface UploadResult {
   fileUrl: string;
@@ -72,7 +73,7 @@ export async function uploadLlmsTxt(
       fileId: data?.id ?? data?.fileId,
     };
   } catch (error) {
-    console.error("[Media] Upload failed:", error);
+    console.error("[Media] Upload failed:", describeError(error));
     throw error;
   }
 }
@@ -156,6 +157,6 @@ export async function cleanupOldLlmsFiles(
       }
     }
   } catch (error) {
-    console.error("[Media] Cleanup process failed:", error);
+    console.error("[Media] Cleanup process failed:", describeError(error));
   }
 }

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import axios from "axios";
 import { sessionStorage } from "@/lib/ghl/client";
+import { describeError } from "@/lib/describe-error";
 
 export interface SessionData {
   locationId: string;
@@ -27,7 +28,7 @@ export function handleApiError(
   error: unknown,
   defaultMessage = "API request failed",
 ): NextResponse {
-  console.error("[API Error]", error);
+  console.error("[API Error]", describeError(error));
 
   let status = 500;
   let message = defaultMessage;

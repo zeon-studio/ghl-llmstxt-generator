@@ -11,6 +11,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import axios from "axios";
+import { describeError } from "@/lib/describe-error";
 import { exchangeToken, getGhlClient, sessionStorage } from "@/lib/ghl/client";
 import type { TokenSession } from "@/lib/ghl/client";
 
@@ -67,7 +68,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
           };
         }
       } catch (err) {
-        console.warn("[GHL Callback] Failed to fetch location details:", err);
+        console.warn("[GHL Callback] Failed to fetch location details:", describeError(err));
       }
     }
 
