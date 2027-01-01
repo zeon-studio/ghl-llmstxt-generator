@@ -129,7 +129,7 @@ export default function LandingPage() {
           >
             Terms of Service
           </Link>
-          <span>© 2026 Zeon Studio</span>
+          <span>© 2027 Zeon Studio</span>
         </footer>
       </div>
     </main>
